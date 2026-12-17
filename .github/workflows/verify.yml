@@ -63,7 +63,7 @@ jobs:
           curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" http://127.0.0.1:3187/api/chats >/dev/null
           curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" -H 'Content-Type: application/json' \
             -d '{"title":"CI smoke test"}' http://127.0.0.1:3187/api/chats > "$RUNNER_TEMP/chat.json"
-          CHAT_ID=$(node -e "process.stdout.write(require('./' + process.env.FILE).id)" FILE="$RUNNER_TEMP/chat.json")
+          CHAT_ID=$(node -p "JSON.parse(require('fs').readFileSync('$RUNNER_TEMP/chat.json','utf8')).id")
           curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" -X PATCH \
             -H 'Content-Type: application/json' -d '{"title":"Renamed test"}' \
             "http://127.0.0.1:3187/api/chats/$CHAT_ID" >/dev/null
