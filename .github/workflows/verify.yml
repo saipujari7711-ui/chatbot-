@@ -1,0 +1,77 @@
+name: Verify secure chatbot
+
+on:
+  push:
+    branches: [feature/secure-web-chatbot]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check JavaScript syntax
+        run: npm run check
+
+      - name: Smoke-test authentication and chat storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          export APP_PASSWORD='ci-test-password'
+          export SESSION_SECRET='ci-only-session-secret-at-least-32-characters-long'
+          export DB_PATH="$RUNNER_TEMP/chatbot-smoke.sqlite"
+          export PORT=3187
+          node server.js > "$RUNNER_TEMP/chatbot.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3187/api/session >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          # Private APIs must reject unauthenticated requests.
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3187/api/chats)
+          test "$code" = "401"
+
+          # Login should issue a session cookie.
+          code=$(curl --silent --cookie-jar "$RUNNER_TEMP/cookies.txt" --output /dev/null --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' -d '{"password":"ci-test-password"}' \
+            http://127.0.0.1:3187/api/login)
+          test "$code" = "200"
+
+          # Authenticated conversation CRUD should work.
+          curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" http://127.0.0.1:3187/api/chats >/dev/null
+          curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" -H 'Content-Type: application/json' \
+            -d '{"title":"CI smoke test"}' http://127.0.0.1:3187/api/chats > "$RUNNER_TEMP/chat.json"
+          CHAT_ID=$(node -e "process.stdout.write(require('./' + process.env.FILE).id)" FILE="$RUNNER_TEMP/chat.json")
+          curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" -X PATCH \
+            -H 'Content-Type: application/json' -d '{"title":"Renamed test"}' \
+            "http://127.0.0.1:3187/api/chats/$CHAT_ID" >/dev/null
+          curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" \
+            "http://127.0.0.1:3187/api/chats/$CHAT_ID" >/dev/null
+          curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" -X DELETE \
+            "http://127.0.0.1:3187/api/chats/$CHAT_ID" >/dev/null
+          curl --silent --fail --cookie "$RUNNER_TEMP/cookies.txt" -X POST \
+            http://127.0.0.1:3187/api/logout >/dev/null
+
+          echo "Authentication and conversation storage smoke tests passed."
