@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101112"><title>My AI — Private Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<section id="login-screen" class="login-screen hidden"><form id="login-form" class="login-card"><div class="brand-mark">✦</div><p class="eyebrow">YOUR PRIVATE AI</p><h1>Welcome back.</h1><p class="muted">Unlock your personal assistant.</p><input id="password" type="password" autocomplete="current-password" placeholder="App password" required><button class="primary" type="submit">Unlock assistant</button><p id="login-error" class="error"></p></form></section>
+<div id="app" class="app hidden">
+<aside id="sidebar" class="sidebar">
+<div class="side-top"><div class="brand"><span class="brand-mark small">✦</span><span>My AI</span></div><button id="close-sidebar" class="icon-btn mobile-only" aria-label="Close sidebar">×</button></div>
+<button id="new-chat" class="new-chat">＋ <span>New conversation</span></button>
+<p class="eyebrow side-label">RECENT</p><div id="history" class="history"></div>
+<div class="side-bottom"><button id="theme-toggle" class="side-action">◐ <span>Toggle appearance</span></button><button id="logout" class="side-action">↗ <span>Lock assistant</span></button><p class="tiny muted">Private workspace · My AI</p></div>
+</aside>
+<main class="main">
+<header class="topbar"><button id="open-sidebar" class="icon-btn" aria-label="Open menu">☰</button><div><span class="top-title">Personal assistant</span><span class="online-dot"></span></div><select id="provider" aria-label="AI provider"><option value="kimi">Kimi · NVIDIA</option><option value="groq">Groq · Fast</option><option value="flux">FLUX · Images</option></select></header>
+<section id="messages" class="messages"><div id="welcome" class="welcome"><div class="welcome-icon">✦</div><p class="eyebrow">A SPACE TO THINK</p><h1>What can I help<br>you with today?</h1><p class="muted">Ask a question, explore an idea, or create something.</p><div class="suggestions"><button data-prompt="Explain pointers in C with a simple example">Explain C pointers</button><button data-prompt="Help me plan my week productively">Plan my week</button><button data-prompt="Write a clean responsive HTML component">Build something</button></div></div></section>
+<div class="composer-wrap"><form id="composer" class="composer"><textarea id="message" rows="1" maxlength="12000" placeholder="Message My AI..." aria-label="Your message"></textarea><button id="send" class="send" type="submit" aria-label="Send message">↑</button></form><p class="disclaimer">AI can make mistakes. Check important information.</p></div>
+</main></div>
+</body></html>
