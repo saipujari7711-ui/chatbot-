@@ -80,11 +80,11 @@ body.drawer-open #drawer-overlay { display: block; }
   <main id="chat-area">
     <div id="welcome">
       <h2>Ready when you are</h2>
-      <p>Kimi K3 Pro &amp; Groq (chat) + Qwen Image (images). Keys stay on your device.</p>
+      <p>Kimi K3 Pro &amp; Groq (chat) + FLUX.1-dev (images). Keys stay on your device.</p>
       <div class="chips">
         <div class="chip" onclick="useChip('Explain C pointers simply', 'kimi')">Explain C pointers</div>
         <div class="chip" onclick="useChip('Write a clean HTML card component', 'groq')">Fast HTML (Groq)</div>
-        <div class="chip" onclick="useChip('Generate a cinematic dark studio desk setup with gold accents', 'qwen')">Create an image</div>
+        <div class="chip" onclick="useChip('a simple coffee shop interior', 'flux')">Create an image</div>
       </div>
     </div>
   </main>
@@ -93,12 +93,12 @@ body.drawer-open #drawer-overlay { display: block; }
       <select id="provider-select">
         <option value="kimi">Kimi K3 Pro (Chat)</option>
         <option value="groq">Groq (Fast Chat)</option>
-        <option value="qwen">Qwen Image (Generate)</option>
+        <option value="flux">FLUX.1-dev (Image)</option>
       </select>
       <span id="stats">0 chats</span>
     </div>
     <div id="input-row">
-      <textarea id="msg-input" rows="1" placeholder="Message Kimi K3 Pro, Groq, or describe an image for Qwen..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <textarea id="msg-input" rows="1" placeholder="Message Kimi K3 Pro, Groq, or describe an image for FLUX..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
       <button id="send-btn" onclick="sendMessage()">➤</button>
     </div>
   </footer>
@@ -115,16 +115,16 @@ body.drawer-open #drawer-overlay { display: block; }
   <div id="modal-box">
     <h3 style="color:var(--gold);">API Keys (Stored Locally)</h3>
     <div class="field">
-      <label>Kimi K3 Pro API Key (Moonshot AI)</label>
-      <input type="password" id="key-kimi" placeholder="sk-...">
+      <label>Kimi K3 Pro API Key (NVIDIA)</label>
+      <input type="password" id="key-kimi" placeholder="nvapi-...">
     </div>
     <div class="field">
       <label>Groq API Key</label>
       <input type="password" id="key-groq" placeholder="gsk_...">
     </div>
     <div class="field">
-      <label>Qwen Image API Key (Alibaba Cloud DashScope)</label>
-      <input type="password" id="key-qwen" placeholder="sk-...">
+      <label>FLUX.1-dev Image Key (NVIDIA)</label>
+      <input type="password" id="key-flux" placeholder="nvapi-...">
     </div>
     <button class="btn primary" onclick="saveKeys()">Save Keys</button>
     <button class="btn" onclick="closeSettings()">Close</button>
@@ -135,20 +135,20 @@ body.drawer-open #drawer-overlay { display: block; }
 
 <script>
 const MODELS = {
-  kimi: 'kimi-k3.1-pro',
+  kimi: 'moonshotai/kimi-k3.1-pro',
   groq: 'openai/gpt-oss-120b',
-  qwen: 'qwen-image-2.0-pro'
+  flux: 'black-forest-labs/flux.1-dev'
 };
 const ENDPOINTS = {
-  kimi: 'https://api.moonshot.ai/v1/chat/completions',
+  kimi: 'https://integrate.api.nvidia.com/v1/chat/completions',
   groq: 'https://api.groq.com/openai/v1/chat/completions',
-  qwen: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/images/generations'
+  flux: 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-dev'
 };
 
 let keys = {
   kimi: localStorage.getItem('myai_kimi') || '',
   groq: localStorage.getItem('myai_groq') || '',
-  qwen: localStorage.getItem('myai_qwen') || ''
+  flux: localStorage.getItem('myai_flux') || localStorage.getItem('myai_qwen') || ''
 };
 let chats = JSON.parse(localStorage.getItem('myai_chats') || '[]');
 let currentChat = null;
@@ -158,7 +158,7 @@ let isLoading = false;
 function init() {
   document.getElementById('key-kimi').value = keys.kimi;
   document.getElementById('key-groq').value = keys.groq;
-  document.getElementById('key-qwen').value = keys.qwen;
+  document.getElementById('key-flux').value = keys.flux;
   renderHistory();
 }
 function toggleDrawer() { document.body.classList.toggle('drawer-open'); }
@@ -167,10 +167,10 @@ function closeSettings() { document.getElementById('modal').style.display = 'non
 function saveKeys() {
   keys.kimi = document.getElementById('key-kimi').value.trim();
   keys.groq = document.getElementById('key-groq').value.trim();
-  keys.qwen = document.getElementById('key-qwen').value.trim();
+  keys.flux = document.getElementById('key-flux').value.trim();
   localStorage.setItem('myai_kimi', keys.kimi);
   localStorage.setItem('myai_groq', keys.groq);
-  localStorage.setItem('myai_qwen', keys.qwen);
+  localStorage.setItem('myai_flux', keys.flux);
   closeSettings();
   toast('Keys saved on device');
 }
@@ -189,7 +189,7 @@ function loadChat(id) {
   const area = document.getElementById('chat-area');
   area.innerHTML = '';
   messages.forEach(m => {
-    if (m.imageUrl) addImageBubble(m.imageUrl, m.provider || 'qwen');
+    if (m.imageUrl) addImageBubble(m.imageUrl, m.provider || 'flux');
     else addBubble(m.role === 'assistant' ? 'ai' : 'user', m.content, m.provider || '');
   });
   toggleDrawer();
@@ -236,14 +236,14 @@ function addBubble(role, text, provider = '') {
   const area = document.getElementById('chat-area');
   const div = document.createElement('div');
   div.className = `msg ${role}`;
-  const label = provider === 'kimi' ? 'KIMI K3 PRO' : provider === 'groq' ? 'GROQ' : provider === 'qwen' ? 'QWEN IMAGE' : provider.toUpperCase();
+  const label = provider === 'kimi' ? 'KIMI K3 PRO' : provider === 'groq' ? 'GROQ' : provider === 'flux' ? 'FLUX.1-DEV' : provider.toUpperCase();
   div.innerHTML = (provider && role === 'ai' ? `<div class="meta">${esc(label)}</div>` : '') +
     `<div class="bubble">${fmt(text)}</div>`;
   area.appendChild(div);
   area.scrollTop = area.scrollHeight;
   return div;
 }
-function addImageBubble(url, provider = 'qwen') {
+function addImageBubble(url, provider = 'flux') {
   const w = document.getElementById('welcome');
   if (w) w.remove();
   const area = document.getElementById('chat-area');
@@ -270,29 +270,33 @@ async function callChat(provider, history) {
     body: JSON.stringify({ model: MODELS[provider], messages: msgs })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message || `${name} error`);
+  if (!res.ok) throw new Error(data.error?.message || data.detail || `${name} error`);
   return data.choices?.[0]?.message?.content || 'No response';
 }
-async function callQwenImage(prompt) {
-  if (!keys.qwen) throw new Error('Qwen Image API key not set');
-  const res = await fetch(ENDPOINTS.qwen, {
+async function callFluxImage(prompt) {
+  if (!keys.flux) throw new Error('FLUX.1-dev API key not set');
+  const res = await fetch(ENDPOINTS.flux, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${keys.qwen}`
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${keys.flux}`
     },
     body: JSON.stringify({
-      model: MODELS.qwen,
       prompt: prompt,
-      size: '1024x1024',
-      n: 1
+      mode: 'base',
+      cfg_scale: 5,
+      width: 1024,
+      height: 1024,
+      seed: 0,
+      steps: 50
     })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message || 'Qwen Image error');
-  const url = data.data?.[0]?.url || (data.data?.[0]?.b64_json ? `data:image/png;base64,${data.data[0].b64_json}` : '');
-  if (!url) throw new Error('No image returned by Qwen');
-  return url;
+  if (!res.ok) throw new Error(data.detail || data.error?.message || 'FLUX image error');
+  const b64 = data.artifacts?.[0]?.base64;
+  if (!b64) throw new Error('No image returned by FLUX');
+  return `data:image/jpeg;base64,${b64}`;
 }
 async function sendMessage() {
   const inp = document.getElementById('msg-input');
@@ -301,7 +305,7 @@ async function sendMessage() {
   const provider = document.getElementById('provider-select').value;
   if (!keys[provider]) {
     openSettings();
-    const label = provider === 'kimi' ? 'Kimi K3 Pro' : provider === 'groq' ? 'Groq' : 'Qwen';
+    const label = provider === 'kimi' ? 'Kimi K3 Pro' : provider === 'groq' ? 'Groq' : 'FLUX.1-dev';
     toast(`Add your ${label} key first`);
     return;
   }
@@ -309,13 +313,13 @@ async function sendMessage() {
   isLoading = true; document.getElementById('send-btn').disabled = true;
   messages.push({ role: 'user', content: text });
   addBubble('user', text);
-  const typing = addBubble('ai', provider === 'qwen' ? 'Generating image...' : 'Thinking...', provider);
+  const typing = addBubble('ai', provider === 'flux' ? 'Generating image...' : 'Thinking...', provider);
   try {
-    if (provider === 'qwen') {
-      const imageUrl = await callQwenImage(text);
+    if (provider === 'flux') {
+      const imageUrl = await callFluxImage(text);
       typing.remove();
-      messages.push({ role: 'assistant', content: '[Generated Image]', imageUrl, provider: 'qwen' });
-      addImageBubble(imageUrl, 'qwen');
+      messages.push({ role: 'assistant', content: '[Generated Image]', imageUrl, provider: 'flux' });
+      addImageBubble(imageUrl, 'flux');
     } else {
       const reply = await callChat(provider, messages);
       typing.remove();
